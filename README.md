@@ -54,3 +54,7 @@ Depois acesse `http://localhost:8000`.
 - Requer navegador moderno com suporte a Canvas 2D, ES Modules, `localStorage` e JavaScript.
 - Tela cheia e bloqueio em paisagem são solicitados após o toque em **Iniciar**; o navegador/dispositivo pode negar essas APIs.
 - O jogo é inteiramente client-side. Pontuação e recorde ficam no `localStorage` do navegador/dispositivo.
+
+
+### Personagem perseguidora
+A perseguidora agora usa cinco quadros PNG com transparência em `assets/chaser/`, animados em loop durante a partida. Mantenha essa pasta junto com os arquivos do jogo ao publicar no GitHub Pages, Cloudflare Pages ou InfinityFree.
