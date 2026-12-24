@@ -12,8 +12,8 @@ export class Renderer {
 
   resize() {
     const rect = this.canvas.getBoundingClientRect();
-    const w = Math.max(320, rect.width || window.innerWidth);
-    const h = Math.max(240, rect.height || window.innerHeight);
+    const w = Math.max(320, Math.round(rect.width || window.innerWidth || 1280));
+    const h = Math.max(240, Math.round(rect.height || window.innerHeight || 720));
     this.dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.width = w;
     this.height = h;
@@ -29,7 +29,9 @@ export class Renderer {
     const groundY = getGroundY(h);
 
     ctx.save();
-    ctx.translate(cameraOffset.x, cameraOffset.y);
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.translate(cameraOffset.x || 0, cameraOffset.y || 0);
 
     // 1. Céu base
     const [c1, c2, c3] = phase.palette || ['#2a1038', '#e11d48', '#f59e0b'];
@@ -37,78 +39,43 @@ export class Renderer {
     sky.addColorStop(0, c1);
     sky.addColorStop(1, c2);
     ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, w, groundY);
+    ctx.fillRect(-20, -20, w + 40, groundY + 20);
 
-    // 2. Cenários oficiais da Fase 1 (scroll contínuo + crossfade na transição)
+    // 2. Cenários da Fase 1
     let hasLoadedScene = false;
     if (phase.isPhaseOne && phase.scenes?.length) {
       const idx = sceneManager.sceneIndex;
       const scene = phase.scenes[idx] || phase.scenes[0];
-      const entry = images[scene.file];
-      if (entry?.ok && entry.img) {
+      const entry = images?.[scene.file];
+      if (entry?.ok && entry.img && entry.img.naturalWidth > 0) {
         hasLoadedScene = true;
         this._drawPanorama(ctx, entry.img, w, groundY, sceneManager.scrollX * 0.28, 0.96);
       }
-
-      if (sceneManager.transitionAlpha > 0 && idx > 0) {
-        const prevEntry = images[phase.scenes[idx - 1].file];
-        if (prevEntry?.ok && prevEntry.img) {
-          this._drawPanorama(
-            ctx,
-            prevEntry.img,
-            w,
-            groundY,
-            sceneManager.scrollX * 0.28,
-            sceneManager.transitionAlpha * 0.75
-          );
-        }
-      }
-    }
-
-    // 3. Nuvens leves + camadas procedurais apenas se o cenário não carregou
-    ctx.fillStyle = 'rgba(255,255,255,0.10)';
-    for (let i = 0; i < 4; i++) {
-      const nx = (((i * 340 - sceneManager.scrollX * 0.12) % (w + 260)) + (w + 260)) % (w + 260) - 130;
-      ctx.beginPath();
-      ctx.ellipse(nx, 66 + (i % 2) * 20, 62, 16, 0, 0, Math.PI * 2);
-      ctx.fill();
     }
 
     if (!hasLoadedScene) {
-      this._drawBuildings(ctx, w, groundY, sceneManager.scrollX * 0.25, 95, 'rgba(15, 23, 42, 0.35)');
-      this._drawBuildings(ctx, w, groundY, sceneManager.scrollX * 0.45, 62, 'rgba(30, 41, 59, 0.45)');
+      this._drawBuildings(ctx, w, groundY, sceneManager.scrollX * 0.25, 110, 'rgba(15, 23, 42, 0.45)');
+      this._drawBuildings(ctx, w, groundY, sceneManager.scrollX * 0.45, 70, 'rgba(30, 41, 59, 0.6)');
     }
 
-    // 4. Chão e calçada com continuidade
+    // 3. Chão e calçada
     ctx.fillStyle = '#181424';
-    ctx.fillRect(0, groundY, w, h - groundY);
+    ctx.fillRect(-20, groundY, w + 40, h - groundY + 20);
     ctx.fillStyle = c3;
-    ctx.fillRect(0, groundY, w, 5);
+    ctx.fillRect(-20, groundY, w + 40, 5);
 
-    ctx.fillStyle = 'rgba(255,255,255,0.18)';
+    ctx.fillStyle = 'rgba(255,255,255,0.22)';
     const tileW = 80;
-    const tileOff = -(sceneManager.scrollX % tileW);
+    const tileOff = -((sceneManager.scrollX % tileW) + tileW) % tileW;
     for (let x = tileOff; x < w + tileW; x += tileW) {
       ctx.fillRect(x, groundY + 18, 44, 6);
     }
 
-    // Portão de chegada SAÍDA no trecho FIM
-    if (state.progress > 0.90) {
-      const gateX = w - Math.max(40, (1 - state.progress) * 1400);
-      ctx.fillStyle = '#10b981';
-      ctx.fillRect(gateX, groundY - 140, 18, 140);
-      ctx.fillStyle = '#064e3b';
-      ctx.fillRect(gateX - 38, groundY - 168, 94, 30);
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 14px system-ui';
-      ctx.fillText('SAÍDA', gateX - 16, groundY - 148);
-    }
-
-    // Coletáveis
-    for (const item of collectibles) {
+    // 4. Coletáveis
+    for (const item of collectibles || []) {
       if (item.collected) continue;
       ctx.save();
-      ctx.fillStyle = item.color;
+      ctx.fillStyle = item.color || '#f59e0b';
       ctx.beginPath();
       ctx.arc(item.x + item.w / 2, item.y + item.h / 2, 14, 0, Math.PI * 2);
       ctx.fill();
@@ -118,10 +85,10 @@ export class Renderer {
       ctx.restore();
     }
 
-    // Obstáculos com contorno alto para leitura imediata
-    for (const obs of obstacles) {
+    // 5. Obstáculos
+    for (const obs of obstacles || []) {
       ctx.save();
-      ctx.fillStyle = obs.color;
+      ctx.fillStyle = obs.color || '#e11d48';
       ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
       ctx.lineWidth = 2.5;
       ctx.strokeStyle = '#ffffff';
@@ -129,19 +96,17 @@ export class Renderer {
       ctx.restore();
     }
 
-    // Perseguidora
+    // 6. Perseguidora e jogador
     this._drawPursuer(ctx, pursuer, images);
-
-    // Protagonista
     this._drawPlayer(ctx, player);
 
     ctx.restore();
   }
 
   _drawPanorama(ctx, img, w, groundY, scrollX, alpha) {
-    const scale = Math.max(w / img.width, groundY / img.height);
-    const drawW = img.width * scale;
-    const drawH = img.height * scale;
+    const scale = Math.max(w / img.naturalWidth, groundY / img.naturalHeight);
+    const drawW = img.naturalWidth * scale;
+    const drawH = img.naturalHeight * scale;
     const offset = -((scrollX % drawW) + drawW) % drawW;
 
     ctx.save();
@@ -155,7 +120,7 @@ export class Renderer {
   _drawBuildings(ctx, w, groundY, scroll, heightBase, color) {
     ctx.fillStyle = color;
     const span = 120;
-    const start = -(scroll % span);
+    const start = -((scroll % span) + span) % span;
     for (let x = start, i = 0; x < w + span; x += span, i++) {
       const bh = heightBase + ((i * 37) % 55);
       ctx.fillRect(x, groundY - bh, span - 14, bh);
@@ -163,15 +128,15 @@ export class Renderer {
   }
 
   _drawPursuer(ctx, pursuer, images) {
-    const frameKey = `./src/assets/characters/pursuer-frame-0${(pursuer.frameIndex % 3) + 1}.png`;
-    const frameEntry = images[frameKey];
+    const frameKey = `./src/assets/characters/pursuer-frame-0${((pursuer.frameIndex || 0) % 3) + 1}.png`;
+    const frameEntry = images?.[frameKey];
     const targetH = 126;
 
-    if (frameEntry?.ok && frameEntry.img) {
+    if (frameEntry?.ok && frameEntry.img && frameEntry.img.naturalWidth > 0) {
       const img = frameEntry.img;
-      const scale = targetH / img.height;
-      const drawW = img.width * scale;
-      const bob = Math.sin(pursuer.animTime * 2) * 3;
+      const scale = targetH / img.naturalHeight;
+      const drawW = img.naturalWidth * scale;
+      const bob = Math.sin((pursuer.animTime || 0) * 2) * 3;
       ctx.drawImage(img, pursuer.x, pursuer.y - targetH + bob, drawW, targetH);
       return;
     }
@@ -185,7 +150,7 @@ export class Renderer {
       ctx.globalAlpha = 0.45;
     }
     const h = player.sliding ? player.slideH : player.baseH;
-    const stride = Math.sin(player.runAnimTime * 12) * 8;
+    const stride = Math.sin((player.runAnimTime || 0) * 12) * 8;
 
     ctx.fillStyle = '#38bdf8';
     ctx.fillRect(player.x, player.y, player.baseW, h);

@@ -38,13 +38,14 @@ body {
   transition: transform 0.25s ease;
 }
 
-.stage-shell.force-rotate {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  width: 100dvh;
-  height: 100vw;
-  transform: translate(-50%, -50%) rotate(90deg);
+.stage-shell.force-rotate,
+.stage-shell.landscape-ok {
+  position: relative;
+  top: auto;
+  left: auto;
+  width: 100vw;
+  height: 100dvh;
+  transform: none;
   transform-origin: center center;
 }
 
@@ -66,7 +67,7 @@ body {
   display: none !important;
 }
 
-/* HUD */
+/* HUD Superior */
 .hud {
   position: absolute;
   top: 0;
@@ -120,6 +121,12 @@ body {
   background: linear-gradient(90deg, var(--accent-2), var(--accent));
 }
 
+.hud-label {
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+}
+
 .dignity-meter {
   width: 96px;
   height: 10px;
@@ -140,12 +147,6 @@ body {
   line-height: 1.05;
 }
 
-.hud-label {
-  font-size: 10px;
-  color: var(--muted);
-  letter-spacing: 0.04em;
-}
-
 .hud-mono {
   font-variant-numeric: tabular-nums;
   font-weight: 700;
@@ -163,7 +164,7 @@ body {
   cursor: pointer;
 }
 
-/* Banner */
+/* Banner de Fase / Trecho */
 .phase-banner {
   position: absolute;
   top: 18%;
@@ -190,24 +191,27 @@ body {
   font-weight: 800;
 }
 
-/* Diálogo */
+/* Caixa de Diálogo (ancorada acima da perseguidora e contida no viewport) */
 .dialogue-box {
   position: absolute;
-  top: 52px;
+  top: 56px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 24;
-  max-width: min(560px, 84vw);
-  background: rgba(18, 12, 24, 0.72);
-  backdrop-filter: blur(3px);
+  max-width: min(640px, 92vw);
+  background: rgba(18, 12, 24, 0.78);
+  backdrop-filter: blur(4px);
   border: 1px solid var(--border);
   border-left: 4px solid var(--accent);
-  border-radius: 999px;
-  padding: 6px 14px;
+  border-radius: 14px;
+  padding: 6px 12px;
   display: flex;
   align-items: center;
   gap: 10px;
+  font-size: 12px;
+  white-space: normal;
   pointer-events: none;
+  transition: left 0.06s linear, top 0.06s linear;
 }
 
 .dialogue-speaker {
@@ -220,6 +224,8 @@ body {
 .dialogue-text {
   font-size: 14px;
   flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .dialogue-skip {
@@ -230,6 +236,12 @@ body {
   padding: 4px 8px;
   font-size: 12px;
   cursor: pointer;
+}
+
+.dialogue-box .dialogue-skip {
+  pointer-events: auto;
+  padding: 2px 8px;
+  font-size: 11px;
 }
 
 /* Controles Mobile */
@@ -247,20 +259,29 @@ body {
 .ctrl-btn {
   pointer-events: auto;
   border: 1px solid var(--border);
-  background: rgba(24, 15, 34, 0.78);
+  background: rgba(24, 15, 34, 0.82);
   color: #fff;
   font-weight: 800;
   font-size: 12px;
   padding: 12px 18px;
   border-radius: 12px;
   cursor: pointer;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .ctrl-jump {
-  background: rgba(225, 29, 72, 0.85);
+  background: rgba(225, 29, 72, 0.88);
 }
 
-/* Overlays */
+.mobile-controls .ctrl-slide:active {
+  transform: scale(0.96);
+  background: rgba(245, 158, 11, 0.9);
+  color: #120c18;
+}
+
+/* Overlays (Menu, Configurações, Game Over, Conclusão, Vitória) */
 .overlay-screen {
   position: absolute;
   inset: 0;
@@ -271,6 +292,7 @@ body {
   background: rgba(8, 5, 13, 0.78);
   backdrop-filter: blur(4px);
   padding: 16px;
+  overflow: auto;
 }
 
 .menu-card,
@@ -282,6 +304,42 @@ body {
   border: 1px solid var(--border);
   border-radius: 16px;
   padding: 24px;
+}
+
+.menu-card--hero {
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+}
+
+.menu-hero-banner {
+  padding: 28px 24px 20px;
+  background-size: cover;
+  background-position: center;
+  border-bottom: 1px solid var(--border);
+}
+
+.menu-card--hero .menu-actions,
+.menu-card--hero .phase-select-panel,
+.menu-card--hero .menu-footer {
+  padding-left: 24px;
+  padding-right: 24px;
+}
+
+.menu-card--hero .menu-actions {
+  padding-top: 18px;
+}
+
+.menu-card--hero .menu-footer {
+  padding-bottom: 20px;
+  margin-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding-top: 12px;
+}
+
+.menu-card--hero .btn-primary {
+  box-shadow: 0 8px 24px rgba(225, 29, 72, 0.45);
 }
 
 .age-badge {
@@ -350,6 +408,7 @@ button {
   font-size: 12px;
 }
 
+/* Seleção de Fases */
 .phase-select-panel {
   margin-top: 16px;
   padding-top: 14px;
@@ -395,6 +454,7 @@ button {
   color: var(--muted);
 }
 
+/* Configurações */
 .settings-form {
   display: flex;
   flex-direction: column;
@@ -408,7 +468,8 @@ button {
   font-size: 13px;
 }
 
-.field input[type="number"] {
+.field input[type="number"],
+.field input[type="range"] {
   background: rgba(0, 0, 0, 0.35);
   border: 1px solid var(--border);
   color: #fff;
@@ -423,6 +484,7 @@ button {
   font-size: 13px;
 }
 
+/* Resumo (Game Over / Fase Concluída / Vitória) */
 .summary-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -446,87 +508,4 @@ button {
 
 .summary-grid strong {
   font-size: 20px;
-}
-
-.dialogue-box .dialogue-skip {
-  pointer-events: auto;
-  padding: 2px 8px;
-  font-size: 11px;
-}
-
-
-/* Tela inicial aprimorada */
-.menu-card--hero {
-  padding: 0;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
-}
-
-.menu-hero-banner {
-  padding: 28px 24px 20px;
-  background-size: cover;
-  background-position: center;
-  border-bottom: 1px solid var(--border);
-}
-
-.menu-card--hero .menu-actions,
-.menu-card--hero .phase-select-panel,
-.menu-card--hero .menu-footer {
-  padding-left: 24px;
-  padding-right: 24px;
-}
-
-.menu-card--hero .menu-actions {
-  padding-top: 18px;
-}
-
-.menu-card--hero .menu-footer {
-  padding-bottom: 20px;
-  margin-top: 14px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  padding-top: 12px;
-}
-
-.menu-card--hero .btn-primary {
-  box-shadow: 0 8px 24px rgba(225, 29, 72, 0.45);
-}
-
-/* Ajustes de falas sobre a perseguidora e botão de deslizar */
-.dialogue-box {
-  top: 56px;
-  left: 140px;
-  transform: translateX(-50%);
-  border-radius: 14px;
-  padding: 6px 12px;
-  font-size: 12px;
-  transition: left 0.06s linear, top 0.06s linear;
-}
-
-.mobile-controls .ctrl-btn {
-  touch-action: none;
-  -webkit-user-select: none;
-  user-select: none;
-}
-
-.mobile-controls .ctrl-slide:active {
-  transform: scale(0.96);
-  background: rgba(245, 158, 11, 0.88);
-  color: #120c18;
-}
-
-.dialogue-box {
-  max-width: min(460px, 76vw);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.dialogue-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.overlay-screen {
-  overflow: auto;
 }
