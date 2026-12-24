@@ -329,6 +329,14 @@ export class Game {
     }
 
     this.hud.update(this.state);
+    const pursuerTopY = this.pursuer.y - 148 + this.camera.offset.y;
+    const pursuerCenterX = this.pursuer.x + 34 + this.camera.offset.x;
+    this.hud.positionDialogueAbovePursuer(
+      pursuerCenterX,
+      pursuerTopY,
+      this.renderer.width,
+      this.renderer.height
+    );
   }
 
   completePhase(phase) {
@@ -387,5 +395,13 @@ export class Game {
     if (this.state.screen !== SCREENS.GAME_OVER) this.gameOver.hide();
     if (this.state.screen !== SCREENS.VICTORY) this.victory.hide();
     this.hud.update(this.state);
+    const pursuerTopY = this.pursuer.y - 148 + this.camera.offset.y;
+    const pursuerCenterX = this.pursuer.x + 34 + this.camera.offset.x;
+    this.hud.positionDialogueAbovePursuer(
+      pursuerCenterX,
+      pursuerTopY,
+      this.renderer.width,
+      this.renderer.height
+    );
   }
 }
