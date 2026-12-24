@@ -7,15 +7,11 @@ export const PROTAGONIST = {
 };
 
 export const PHASE_01_PURSUER = {
-  id: 'camila_camarim',
-  name: 'Camila (Camarim)',
+  id: 'irma_da_menina',
+  name: 'Irmã da menina',
   age: 27,
   sheetSrc: './src/assets/characters/pursuer-phase-01-sheet.png',
-  frameSrcs: [
-    './src/assets/characters/pursuer-frame-01.png',
-    './src/assets/characters/pursuer-frame-02.png',
-    './src/assets/characters/pursuer-frame-03.png',
-  ],
+  frameSrcs: [],
   frameCount: 6,
   pingPongOrder: [0, 1, 2, 1, 0, 2],
 };

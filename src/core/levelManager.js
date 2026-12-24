@@ -18,10 +18,6 @@ export class LevelManager {
 
   async preloadPhaseAssets(phase) {
     const urls = [
-      './src/assets/characters/pursuer-phase-01-sheet.png',
-      './src/assets/characters/pursuer-frame-01.png',
-      './src/assets/characters/pursuer-frame-02.png',
-      './src/assets/characters/pursuer-frame-03.png',
       PHASE_01_BG_FILE,
       ...SCENERY_SHEET_CANDIDATES,
     ];

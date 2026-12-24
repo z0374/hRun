@@ -225,49 +225,63 @@ export class Renderer {
   }
 
   _drawPursuer(ctx, pursuer, images, groundY) {
-    const frameIdx = ((pursuer.frameIndex || 0) % 3);
-    const frameKey = `./src/assets/characters/pursuer-frame-0${frameIdx + 1}.png`;
-    const frameEntry = images?.[frameKey];
-    const targetH = 126;
-    const bob = Math.sin((pursuer.animTime || 0) * 0.45) * 4;
+    const bob = Math.sin((pursuer.animTime || 0) * 0.65) * 4;
+    const legSwing = Math.sin((pursuer.animTime || 0) * 1.6) * 14;
+    const armSwing = Math.cos((pursuer.animTime || 0) * 1.6) * 10;
+    const baseX = pursuer.x;
+    const baseY = pursuer.y + bob;
 
     ctx.save();
     ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
     ctx.beginPath();
-    ctx.ellipse(pursuer.x + 28, groundY + 2, 34, 7, 0, 0, Math.PI * 2);
+    ctx.ellipse(baseX + 26, groundY + 2, 32, 7, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.restore();
 
-    if (frameEntry?.ok && frameEntry.img && frameEntry.img.naturalWidth > 0) {
-      const img = frameEntry.img;
-      const scale = targetH / img.naturalHeight;
-      const drawW = img.naturalWidth * scale;
-      ctx.drawImage(img, pursuer.x, pursuer.y - targetH + bob, drawW, targetH);
-      return;
-    }
-
-    const sheetEntry = images?.['./src/assets/characters/pursuer-phase-01-sheet.png'];
-    if (sheetEntry?.ok && sheetEntry.img && sheetEntry.img.naturalWidth > 0) {
-      const sheet = sheetEntry.img;
-      const fw = sheet.naturalWidth / 3;
-      const fh = sheet.naturalHeight;
-      const scale = targetH / fh;
-      const drawW = fw * scale;
-      ctx.drawImage(sheet, frameIdx * fw, 0, fw, fh, pursuer.x, pursuer.y - targetH + bob, drawW, targetH);
-      return;
-    }
-
-    const legSwing = Math.sin((pursuer.animTime || 0) * 1.4) * 12;
-    ctx.fillStyle = '#e11d48';
-    ctx.fillRect(pursuer.x, pursuer.y - 110 + bob, 48, 92);
-    ctx.strokeStyle = '#fff';
-    ctx.lineWidth = 4;
+    // Pernas
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 6;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(pursuer.x + 14, pursuer.y - 18 + bob);
-    ctx.lineTo(pursuer.x + 14 + legSwing, pursuer.y);
-    ctx.moveTo(pursuer.x + 34, pursuer.y - 18 + bob);
-    ctx.lineTo(pursuer.x + 34 - legSwing, pursuer.y);
+    ctx.moveTo(baseX + 18, baseY - 34);
+    ctx.lineTo(baseX + 18 + legSwing, groundY - 2);
+    ctx.moveTo(baseX + 34, baseY - 34);
+    ctx.lineTo(baseX + 34 - legSwing, groundY - 2);
     ctx.stroke();
+
+    // Vestido / corpo da perseguidora (irmã da menina)
+    ctx.fillStyle = '#e11d48';
+    ctx.beginPath();
+    ctx.moveTo(baseX + 12, baseY - 76);
+    ctx.lineTo(baseX + 40, baseY - 76);
+    ctx.lineTo(baseX + 48, baseY - 30);
+    ctx.lineTo(baseX + 4, baseY - 30);
+    ctx.closePath();
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = '#fff1f2';
+    ctx.stroke();
+
+    // Braço estendido na direção da fuga
+    ctx.strokeStyle = '#fde68a';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(baseX + 38, baseY - 68);
+    ctx.lineTo(baseX + 56 + armSwing, baseY - 52);
+    ctx.stroke();
+
+    // Cabeça e cabelo
+    ctx.fillStyle = '#fde68a';
+    ctx.beginPath();
+    ctx.arc(baseX + 26, baseY - 90, 14, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#4c0519';
+    ctx.beginPath();
+    ctx.arc(baseX + 24, baseY - 93, 15, Math.PI * 0.85, Math.PI * 2.15);
+    ctx.fill();
+    ctx.fillRect(baseX + 8, baseY - 93, 12, 26);
+
+    ctx.restore();
   }
 
   _drawPlayer(ctx, player, groundY) {
