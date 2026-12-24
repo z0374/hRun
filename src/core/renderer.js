@@ -31,7 +31,7 @@ export class Renderer {
     ctx.save();
     ctx.translate(cameraOffset.x, cameraOffset.y);
 
-    // 1. Céu
+    // 1. Céu base
     const [c1, c2, c3] = phase.palette || ['#2a1038', '#e11d48', '#f59e0b'];
     const sky = ctx.createLinearGradient(0, 0, 0, groundY);
     sky.addColorStop(0, c1);
@@ -39,44 +39,53 @@ export class Renderer {
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, w, groundY);
 
-    // Imagem de cenário oficial da Fase 1 (quando carregada)
+    // 2. Cenários oficiais da Fase 1 (scroll contínuo + crossfade na transição)
+    let hasLoadedScene = false;
     if (phase.isPhaseOne && phase.scenes?.length) {
-      const scene = phase.scenes[sceneManager.sceneIndex] || phase.scenes[0];
+      const idx = sceneManager.sceneIndex;
+      const scene = phase.scenes[idx] || phase.scenes[0];
       const entry = images[scene.file];
       if (entry?.ok && entry.img) {
-        const img = entry.img;
-        const scale = Math.max(w / img.width, groundY / img.height);
-        const drawW = img.width * scale;
-        const drawH = img.height * scale;
-        const offset = -((sceneManager.scrollX * 0.28) % drawW);
-        ctx.globalAlpha = 0.72;
-        ctx.drawImage(img, offset, groundY - drawH, drawW, drawH);
-        ctx.drawImage(img, offset + drawW, groundY - drawH, drawW, drawH);
-        ctx.globalAlpha = 1;
+        hasLoadedScene = true;
+        this._drawPanorama(ctx, entry.img, w, groundY, sceneManager.scrollX * 0.28, 0.96);
+      }
+
+      if (sceneManager.transitionAlpha > 0 && idx > 0) {
+        const prevEntry = images[phase.scenes[idx - 1].file];
+        if (prevEntry?.ok && prevEntry.img) {
+          this._drawPanorama(
+            ctx,
+            prevEntry.img,
+            w,
+            groundY,
+            sceneManager.scrollX * 0.28,
+            sceneManager.transitionAlpha * 0.75
+          );
+        }
       }
     }
 
-    // 2. Nuvens (parallax)
-    ctx.fillStyle = 'rgba(255,255,255,0.14)';
-    for (let i = 0; i < 5; i++) {
-      const nx = ((i * 310 - sceneManager.scrollX * 0.14) % (w + 260) + (w + 260)) % (w + 260) - 130;
+    // 3. Nuvens leves + camadas procedurais apenas se o cenário não carregou
+    ctx.fillStyle = 'rgba(255,255,255,0.10)';
+    for (let i = 0; i < 4; i++) {
+      const nx = (((i * 340 - sceneManager.scrollX * 0.12) % (w + 260)) + (w + 260)) % (w + 260) - 130;
       ctx.beginPath();
-      ctx.ellipse(nx, 78 + (i % 2) * 24, 68, 18, 0, 0, Math.PI * 2);
+      ctx.ellipse(nx, 66 + (i % 2) * 20, 62, 16, 0, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // 3–6. Camadas urbanas procedurais complementares
-    this._drawBuildings(ctx, w, groundY, sceneManager.scrollX * 0.25, 95, 'rgba(15, 23, 42, 0.35)');
-    this._drawBuildings(ctx, w, groundY, sceneManager.scrollX * 0.45, 62, 'rgba(30, 41, 59, 0.45)');
+    if (!hasLoadedScene) {
+      this._drawBuildings(ctx, w, groundY, sceneManager.scrollX * 0.25, 95, 'rgba(15, 23, 42, 0.35)');
+      this._drawBuildings(ctx, w, groundY, sceneManager.scrollX * 0.45, 62, 'rgba(30, 41, 59, 0.45)');
+    }
 
-    // 7. Chão e calçada
-    ctx.fillStyle = '#1e1b2e';
+    // 4. Chão e calçada com continuidade
+    ctx.fillStyle = '#181424';
     ctx.fillRect(0, groundY, w, h - groundY);
     ctx.fillStyle = c3;
     ctx.fillRect(0, groundY, w, 5);
 
-    // Marcadores de calçada
-    ctx.fillStyle = 'rgba(255,255,255,0.16)';
+    ctx.fillStyle = 'rgba(255,255,255,0.18)';
     const tileW = 80;
     const tileOff = -(sceneManager.scrollX % tileW);
     for (let x = tileOff; x < w + tileW; x += tileW) {
@@ -109,26 +118,37 @@ export class Renderer {
       ctx.restore();
     }
 
-    // Obstáculos
+    // Obstáculos com contorno alto para leitura imediata
     for (const obs of obstacles) {
+      ctx.save();
       ctx.fillStyle = obs.color;
       ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
-      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = '#ffffff';
       ctx.strokeRect(obs.x, obs.y, obs.w, obs.h);
+      ctx.restore();
     }
 
-    // Perseguidora (usa spritesheet/quadros reais quando carregados)
+    // Perseguidora
     this._drawPursuer(ctx, pursuer, images);
 
     // Protagonista
     this._drawPlayer(ctx, player);
 
-    // Transição suave entre cenários
-    if (sceneManager.transitionAlpha > 0) {
-      ctx.fillStyle = `rgba(12, 8, 20, ${sceneManager.transitionAlpha * 0.45})`;
-      ctx.fillRect(0, 0, w, h);
-    }
+    ctx.restore();
+  }
 
+  _drawPanorama(ctx, img, w, groundY, scrollX, alpha) {
+    const scale = Math.max(w / img.width, groundY / img.height);
+    const drawW = img.width * scale;
+    const drawH = img.height * scale;
+    const offset = -((scrollX % drawW) + drawW) % drawW;
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    for (let x = offset - drawW; x < w + drawW; x += drawW) {
+      ctx.drawImage(img, x, groundY - drawH, drawW, drawH);
+    }
     ctx.restore();
   }
 
@@ -156,7 +176,6 @@ export class Renderer {
       return;
     }
 
-    // Fallback estilizado caso o asset não tenha carregado
     ctx.fillStyle = '#e11d48';
     ctx.fillRect(pursuer.x, pursuer.y - 110, 48, 110);
   }
@@ -171,13 +190,11 @@ export class Renderer {
     ctx.fillStyle = '#38bdf8';
     ctx.fillRect(player.x, player.y, player.baseW, h);
 
-    // Cabeça
     ctx.fillStyle = '#fde68a';
     ctx.beginPath();
     ctx.arc(player.x + player.baseW / 2, player.y - 10, 12, 0, Math.PI * 2);
     ctx.fill();
 
-    // Pernas animadas
     ctx.strokeStyle = '#0f172a';
     ctx.lineWidth = 5;
     ctx.beginPath();

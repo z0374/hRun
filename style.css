@@ -190,19 +190,21 @@ body {
 /* Diálogo */
 .dialogue-box {
   position: absolute;
-  bottom: 76px;
+  top: 52px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 24;
-  max-width: min(680px, 92vw);
-  background: var(--panel);
+  max-width: min(560px, 84vw);
+  background: rgba(18, 12, 24, 0.72);
+  backdrop-filter: blur(3px);
   border: 1px solid var(--border);
   border-left: 4px solid var(--accent);
-  border-radius: 10px;
-  padding: 10px 14px;
+  border-radius: 999px;
+  padding: 6px 14px;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  pointer-events: none;
 }
 
 .dialogue-speaker {
@@ -441,4 +443,10 @@ button {
 
 .summary-grid strong {
   font-size: 20px;
+}
+
+.dialogue-box .dialogue-skip {
+  pointer-events: auto;
+  padding: 2px 8px;
+  font-size: 11px;
 }
