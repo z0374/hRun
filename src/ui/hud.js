@@ -38,14 +38,14 @@ export class HudUI {
     if (!el || el.classList.contains('hidden')) return;
 
     const rect = el.getBoundingClientRect();
-    const boxW = rect.width || 240;
+    const boxW = Math.min(rect.width || 280, viewportW - 24);
     const boxH = rect.height || 36;
 
     const minX = boxW / 2 + 12;
     const maxX = Math.max(minX, viewportW - boxW / 2 - 12);
     const clampedX = Math.min(maxX, Math.max(minX, screenX));
 
-    const minY = 54;
+    const minY = 56;
     const maxY = Math.max(minY, viewportH - boxH - 96);
     const clampedY = Math.min(maxY, Math.max(minY, topY));
 

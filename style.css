@@ -39,9 +39,12 @@ body {
 }
 
 .stage-shell.force-rotate {
+  position: fixed;
+  top: 50%;
+  left: 50%;
   width: 100dvh;
   height: 100vw;
-  transform: rotate(90deg);
+  transform: translate(-50%, -50%) rotate(90deg);
   transform-origin: center center;
 }
 
@@ -510,4 +513,20 @@ button {
   transform: scale(0.96);
   background: rgba(245, 158, 11, 0.88);
   color: #120c18;
+}
+
+.dialogue-box {
+  max-width: min(460px, 76vw);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dialogue-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.overlay-screen {
+  overflow: auto;
 }

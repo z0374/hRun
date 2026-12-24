@@ -100,10 +100,15 @@ export class Game {
     });
     document.getElementById('btn-pc-menu')?.addEventListener('click', () => this.showMenu());
 
-    window.addEventListener('resize', () => {
+    const handleResize = () => {
       applyOrientation(this.shellEl, this.forceRotate);
-      this.renderer.resize();
-    });
+      requestAnimationFrame(() => {
+        this.renderer.resize();
+        this.render();
+      });
+    };
+    window.addEventListener('resize', handleResize);
+    window.addEventListener('orientationchange', () => setTimeout(handleResize, 120));
 
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && this.state.screen === SCREENS.PLAYING) {
@@ -119,7 +124,10 @@ export class Game {
   toggleRotate() {
     this.forceRotate = !this.forceRotate;
     applyOrientation(this.shellEl, this.forceRotate);
-    this.renderer.resize();
+    requestAnimationFrame(() => {
+      this.renderer.resize();
+      this.render();
+    });
   }
 
   async startPhase(phaseNumber) {
@@ -329,14 +337,12 @@ export class Game {
     }
 
     this.hud.update(this.state);
+    const rect = this.shellEl?.getBoundingClientRect();
+    const vw = rect?.width || this.renderer.width;
+    const vh = rect?.height || this.renderer.height;
     const pursuerTopY = this.pursuer.y - 148 + this.camera.offset.y;
     const pursuerCenterX = this.pursuer.x + 34 + this.camera.offset.x;
-    this.hud.positionDialogueAbovePursuer(
-      pursuerCenterX,
-      pursuerTopY,
-      this.renderer.width,
-      this.renderer.height
-    );
+    this.hud.positionDialogueAbovePursuer(pursuerCenterX, pursuerTopY, vw, vh);
   }
 
   completePhase(phase) {
@@ -395,13 +401,11 @@ export class Game {
     if (this.state.screen !== SCREENS.GAME_OVER) this.gameOver.hide();
     if (this.state.screen !== SCREENS.VICTORY) this.victory.hide();
     this.hud.update(this.state);
+    const rect = this.shellEl?.getBoundingClientRect();
+    const vw = rect?.width || this.renderer.width;
+    const vh = rect?.height || this.renderer.height;
     const pursuerTopY = this.pursuer.y - 148 + this.camera.offset.y;
     const pursuerCenterX = this.pursuer.x + 34 + this.camera.offset.x;
-    this.hud.positionDialogueAbovePursuer(
-      pursuerCenterX,
-      pursuerTopY,
-      this.renderer.width,
-      this.renderer.height
-    );
+    this.hud.positionDialogueAbovePursuer(pursuerCenterX, pursuerTopY, vw, vh);
   }
 }
