@@ -7,7 +7,7 @@ import { render } from "./render.js";
 import { update } from "./update.js";
 export function createGame(canvas){
  const ctx=canvas.getContext("2d");const audio=createAudio();
- const game={canvas,ctx,audio,phases,state:"menu",phase:1,elapsed:0,duration:45,speed:1,score:0,lives:3,record:Number(localStorage.getItem("flag-run-record")||0),entities:[],distance:0,last:0,invuln:0,slow:0,player:{x:150,y:0,vy:0,jumps:0,slide:0},sprites:{runner:makeSprite("runner"),chaser:makeSprite("chaser"),chaserFrames:Array.from({length:3},(_,i)=>{const im=new Image();im.src=`./assets/chaser/run-${i}.png`;return im;}),block:makeSprite("block"),air:makeSprite("air"),item:makeSprite("item"),gate:makeSprite("gate")},banner:0,phaseStart:1,sound:true};
+ const game={canvas,ctx,audio,phases,state:"menu",phase:1,elapsed:0,duration:45,speed:1,score:0,lives:3,record:Number(localStorage.getItem("flag-run-record")||0),entities:[],distance:0,last:0,invuln:0,slow:0,player:{x:150,y:0,vy:0,jumps:0,slide:0},sprites:{runner:makeSprite("runner"),chaser:makeSprite("chaser"),chaserFrames:Array.from({length:6},(_,i)=>{const im=new Image();im.src=`./assets/chaser/run-${i}.png`;return im;}),block:makeSprite("block"),air:makeSprite("air"),item:makeSprite("item"),gate:makeSprite("gate")},banner:0,phaseStart:1,sound:true};
  game.start=(phase=game.phase)=>{game.phase=clamp(phase,1,30);game.phaseStart=game.phase;game.elapsed=0;game.score=0;game.lives=3;game.entities=[];game.distance=0;game.invuln=0;game.slow=0;game.player={x:150,y:0,vy:0,jumps:0,slide:0};game.state="running";game.banner=2.5;};
  game.pause=()=>{if(game.state==="running")game.state="paused";};
  game.resume=()=>{if(game.state==="paused")game.state="running";};

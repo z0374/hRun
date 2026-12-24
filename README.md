@@ -57,4 +57,4 @@ Depois acesse `http://localhost:8000`.
 
 
 ### Personagem perseguidora
-A perseguidora agora usa cinco quadros PNG com transparência em `assets/chaser/`, animados em loop durante a partida. Mantenha essa pasta junto com os arquivos do jogo ao publicar no GitHub Pages, Cloudflare Pages ou InfinityFree.
+A perseguidora usa seis quadros PNG com transparência em `assets/chaser/`, recortados do spritesheet fornecido e animados em loop durante a partida. Os quadros mantêm proporção e altura visual consistentes. Mantenha essa pasta junto com os arquivos do jogo ao publicar no GitHub Pages, Cloudflare Pages ou InfinityFree.

@@ -9,7 +9,15 @@ export function render(g,dt,menu=false){
  for(let x=-(g.distance%90);x<w;x+=90){c.fillStyle="#ffffff38";c.fillRect(x,ground+32,45,5);}
  const runnerY=ground-65+g.player.y;
  if(g.state!=="menu"){
-  const frames=g.sprites.chaserFrames||[];const frame=frames.length?frames[Math.floor(g.distance/24)%frames.length]:g.sprites.chaser;if(frame&&frame.complete)c.drawImage(frame,24,ground-116+Math.sin(g.distance*.035)*2,104,116);
+  const frames=g.sprites.chaserFrames||[];
+  const frame=frames.length?frames[Math.floor(g.elapsed*9)%frames.length]:g.sprites.chaser;
+  if(frame&&frame.complete&&frame.naturalWidth){
+   const maxH=Math.min(214,h*.34),ratio=frame.naturalWidth/frame.naturalHeight;
+   const drawH=maxH,drawW=drawH*ratio;
+   c.save();c.globalAlpha=.98;
+   c.drawImage(frame,12,ground-drawH+Math.sin(g.elapsed*18)*1.5,drawW,drawH);
+   c.restore();
+  }
   for(const e of g.entities){const im=g.sprites[e.type==="item"?"item":e.type];if(im.complete)c.drawImage(im,e.x-25,e.y-27,52,52);else{c.fillStyle=e.type==="item"?"#ffcf62":"#392c45";c.fillRect(e.x-18,e.y-18,36,36);}}
   if(g.elapsed/g.duration>.68){c.fillStyle="#fff3d9";c.fillRect(w-82,ground-130,12,130);c.fillRect(w-82,ground-130,62,9);c.fillStyle="#2c1937";c.font="bold 12px sans-serif";c.fillText("SAÍDA",w-78,ground-108);}
   const im=g.sprites.runner;if(im.complete){
