@@ -1,79 +1,182 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-  <meta name="theme-color" content="#160d25">
-  <title>A Fuga do Flagra</title>
-  <link rel="stylesheet" href="./styles.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#120c18" />
+  <title>A Fuga do Flagra — Endless Runner 2D</title>
+  <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
-  <div id="stage-shell">
-    <canvas id="game" aria-label="Jogo A Fuga do Flagra"></canvas>
-    <header id="hud" class="hidden">
-      <div class="hud-left">
-        <span id="phase">FASE 1/30</span><span id="segment">INÍCIO</span>
-        <span id="progress">0%</span>
-      </div>
-      <div class="hud-right">
-        <span id="dignity">❤❤❤</span><span id="score">0 pts</span><span id="record">REC 0</span>
-        <button id="settings-open" aria-label="Configurações">⚙</button>
-        <button id="rotate" aria-label="Girar tela">↻</button>
-      </div>
-    </header>
+  <div id="stage-shell" class="stage-shell landscape-ok" data-orientation="landscape">
+    <div id="game-viewport" class="game-viewport">
+      <canvas id="game-canvas" aria-label="A Fuga do Flagra"></canvas>
 
-    <section id="start-screen" class="overlay">
-      <div class="panel title-panel">
-        <p class="eyebrow">CORRIDA • COMÉDIA • CONFUSÃO</p>
-        <h1>A FUGA<br><em>DO FLAGRА</em></h1>
-        <p>Uma corrida atrapalhada para escapar de situações... comprometedoras!</p>
-        <button id="start-button" class="primary">INICIAR</button>
-        <small>Toque / Espaço: pular • ↓ / S: deslizar</small>
-      </div>
-    </section>
-
-    <section id="pause-screen" class="overlay hidden">
-      <div class="panel">
-        <h2>PAUSA</h2><p>Respire. A fofoca pode esperar.</p>
-        <button id="resume-button" class="primary">CONTINUAR</button>
-        <button id="pause-settings">CONFIGURAÇÕES</button>
-        <button id="menu-button">VOLTAR AO MENU</button>
-      </div>
-    </section>
-
-    <section id="settings-modal" class="overlay hidden">
-      <div class="panel settings-panel">
-        <h2>CONFIGURAÇÕES</h2>
-        <label>Fase inicial <strong id="phase-value">1</strong>
-          <input id="start-phase" type="range" min="1" max="30" value="1">
-        </label>
-        <label>Duração da fase <strong id="duration-value">45s</strong>
-          <input id="duration" type="range" min="25" max="90" step="5" value="45">
-        </label>
-        <label>Velocidade base <strong id="speed-value">1.0×</strong>
-          <input id="speed" type="range" min="0.7" max="1.8" step="0.1" value="1">
-        </label>
-        <label class="toggle">Efeitos sonoros <input id="sound" type="checkbox" checked></label>
-        <div class="settings-actions">
-          <button id="reset-record">ZERAR RECORDE</button>
-          <button id="apply-settings" class="primary">APLICAR E REINICIAR</button>
-          <button id="close-settings">VOLTAR</button>
+      <!-- HUD Superior -->
+      <header id="hud" class="hud hidden" aria-live="polite">
+        <div class="hud-group hud-left">
+          <span class="hud-badge" id="hud-phase">Fase 1/30</span>
+          <span class="hud-segment" id="hud-segment">INÍCIO</span>
+          <div class="hud-progress-wrap" title="Progresso da fase">
+            <div id="hud-progress-bar" class="hud-progress-bar"></div>
+          </div>
+          <span id="hud-progress-text" class="hud-mono">0%</span>
         </div>
-      </div>
-    </section>
 
-    <section id="message-screen" class="overlay hidden">
-      <div class="panel">
-        <h2 id="message-title">FIM DE JOGO</h2><p id="message-text"></p>
-        <button id="retry-button" class="primary">TENTAR NOVAMENTE</button>
-        <button id="message-menu">MENU INICIAL</button>
-      </div>
-    </section>
+        <div class="hud-group hud-center">
+          <span class="hud-label">DIGNIDADE</span>
+          <div class="dignity-meter">
+            <div id="hud-dignity-bar" class="dignity-bar" style="width:100%"></div>
+          </div>
+          <span id="hud-dignity-text" class="hud-mono">100</span>
+        </div>
 
-    <footer id="touch-controls" class="hidden">
-      <button id="jump-button">PULAR</button><button id="slide-button">DESLIZAR</button>
-    </footer>
+        <div class="hud-group hud-right">
+          <div class="hud-stat">
+            <span class="hud-label">PONTOS</span>
+            <span id="hud-score" class="hud-mono">0</span>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-label">RECORDE</span>
+            <span id="hud-record" class="hud-mono">0</span>
+          </div>
+          <button id="btn-rotate-hud" class="icon-btn" type="button" title="Rotacionar tela">↻</button>
+          <button id="btn-settings-hud" class="icon-btn" type="button" title="Configurações">⚙</button>
+        </div>
+      </header>
+
+      <!-- Banner de Fase / Trecho -->
+      <div id="phase-banner" class="phase-banner hidden">
+        <div id="phase-banner-sub" class="phase-banner-sub">SANTA MADALENA DO CERRADO</div>
+        <div id="phase-banner-title" class="phase-banner-title">O Flagra da Praça da Matriz</div>
+      </div>
+
+      <!-- Caixa de Diálogo -->
+      <aside id="dialogue-box" class="dialogue-box hidden">
+        <div class="dialogue-speaker" id="dialogue-speaker">PERSEGUIDORA</div>
+        <div class="dialogue-text" id="dialogue-text"></div>
+        <button id="btn-skip-dialogue" class="dialogue-skip" type="button">Pular fala</button>
+      </aside>
+
+      <!-- Controles Mobile -->
+      <div id="mobile-controls" class="mobile-controls hidden">
+        <button id="btn-slide" class="ctrl-btn ctrl-slide" type="button">DESLIZAR (S)</button>
+        <button id="btn-jump" class="ctrl-btn ctrl-jump" type="button">PULAR (ESPAÇO)</button>
+      </div>
+
+      <!-- Menu Inicial -->
+      <section id="menu-screen" class="overlay-screen">
+        <div class="menu-card">
+          <div class="age-badge">18+ • COMÉDIA ADULTA • SEM NUDEZ EXPLÍCITA</div>
+          <h1 class="game-title">A Fuga do Flagra</h1>
+          <p class="game-subtitle">30 fases de confusões amorosas, mal-entendidos e perseguições cinematográficas.</p>
+
+          <div class="menu-actions">
+            <button id="btn-start" class="btn-primary" type="button">INICIAR</button>
+            <button id="btn-phase-select" class="btn-secondary" type="button">SELEÇÃO DE FASES</button>
+            <button id="btn-open-settings" class="btn-secondary" type="button">CONFIGURAÇÕES</button>
+            <button id="btn-rotate-menu" class="btn-secondary" type="button">ROTAR TELA</button>
+          </div>
+
+          <div id="phase-select-panel" class="phase-select-panel hidden">
+            <div class="panel-header">
+              <span>Selecione uma fase (Desbloqueadas em vermelho)</span>
+              <button id="btn-close-phases" class="btn-mini" type="button">Fechar</button>
+            </div>
+            <div id="phase-grid" class="phase-grid"></div>
+          </div>
+
+          <div class="menu-footer">
+            <span>Recorde Geral: <strong id="menu-record">0</strong></span>
+            <span>Fase Atual: <strong id="menu-current-phase">1/30</strong></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Modal de Configurações (Pausa automaticamente) -->
+      <section id="settings-modal" class="overlay-screen hidden">
+        <div class="modal-card">
+          <h2>Configurações</h2>
+          <form id="settings-form" class="settings-form">
+            <label class="field">
+              <span>Fase inicial (1–30)</span>
+              <input id="cfg-phase" type="number" min="1" max="30" value="1" />
+            </label>
+            <label class="field">
+              <span>Duração da fase (segundos)</span>
+              <input id="cfg-duration" type="number" min="25" max="180" step="5" value="65" />
+            </label>
+            <label class="field">
+              <span>Velocidade base</span>
+              <input id="cfg-speed" type="range" min="0.7" max="1.6" step="0.05" value="1" />
+              <span id="cfg-speed-val" class="hud-mono">1.00x</span>
+            </label>
+            <label class="field-check">
+              <input id="cfg-audio" type="checkbox" checked />
+              <span>Efeitos sonoros e trilha (Web Audio API)</span>
+            </label>
+
+            <div class="modal-actions">
+              <button id="btn-reset-record" class="btn-danger" type="button">Resetar Recorde</button>
+              <button id="btn-apply-settings" class="btn-primary" type="submit">Aplicar</button>
+              <button id="btn-restart-match" class="btn-secondary" type="button">Reiniciar Partida</button>
+              <button id="btn-close-settings" class="btn-secondary" type="button">Continuar</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- Tela de Game Over -->
+      <section id="gameover-screen" class="overlay-screen hidden">
+        <div class="modal-card">
+          <h2>Flagrado!</h2>
+          <p id="gameover-reason">A dignidade foi para o espaço e a perseguição encerrou.</p>
+          <div class="summary-grid">
+            <div><span>Pontos</span><strong id="go-score">0</strong></div>
+            <div><span>Recorde</span><strong id="go-record">0</strong></div>
+            <div><span>Progresso</span><strong id="go-progress">0%</strong></div>
+          </div>
+          <div class="modal-actions">
+            <button id="btn-go-retry" class="btn-primary" type="button">Tentar Novamente</button>
+            <button id="btn-go-menu" class="btn-secondary" type="button">Menu Inicial</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tela de Conclusão de Fase -->
+      <section id="phaseclear-screen" class="overlay-screen hidden">
+        <div class="modal-card">
+          <h2>Fase Concluída!</h2>
+          <p id="phaseclear-hook"></p>
+          <div class="summary-grid">
+            <div><span>Bônus</span><strong id="pc-bonus">0</strong></div>
+            <div><span>Pontuação</span><strong id="pc-score">0</strong></div>
+            <div><span>Dignidade</span><strong id="pc-dignity">0</strong></div>
+          </div>
+          <div class="modal-actions">
+            <button id="btn-next-phase" class="btn-primary" type="button">Próxima Fase</button>
+            <button id="btn-pc-menu" class="btn-secondary" type="button">Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tela de Vitória Final -->
+      <section id="victory-screen" class="overlay-screen hidden">
+        <div class="modal-card">
+          <h2>Mestre da Fuga!</h2>
+          <p>Você sobreviveu às 30 fases de mal-entendidos e perseguições cinematográficas.</p>
+          <div class="summary-grid">
+            <div><span>Pontuação Final</span><strong id="vic-score">0</strong></div>
+            <div><span>Recorde</span><strong id="vic-record">0</strong></div>
+          </div>
+          <div class="modal-actions">
+            <button id="btn-vic-menu" class="btn-primary" type="button">Voltar ao Menu</button>
+          </div>
+        </div>
+      </section>
+    </div>
   </div>
+
   <script type="module" src="./src/main.js"></script>
 </body>
 </html>
