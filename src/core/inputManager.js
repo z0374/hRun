@@ -28,11 +28,6 @@ export class InputManager {
       }
     });
 
-    this.canvas.addEventListener('pointerdown', (e) => {
-      if (e.pointerType === 'mouse' && e.button !== 0) return;
-      this.onJump?.();
-    });
-
     const btnJump = document.getElementById('btn-jump');
     const btnSlide = document.getElementById('btn-slide');
 

@@ -41,15 +41,39 @@ export class Renderer {
     ctx.fillStyle = sky;
     ctx.fillRect(-20, -20, w + 40, groundY + 20);
 
-    // 2. Cenários da Fase 1
+    // 2. Cenários da Fase 1 com crossfade + parallax de transição
     let hasLoadedScene = false;
+    const tProg = sceneManager.transitionProgress ?? 1;
+    const isTransitioning = tProg < 1 && sceneManager.prevSceneIndex !== sceneManager.sceneIndex;
+
     if (phase.isPhaseOne && phase.scenes?.length) {
       const idx = sceneManager.sceneIndex;
+      const prevIdx = sceneManager.prevSceneIndex;
       const scene = phase.scenes[idx] || phase.scenes[0];
-      const entry = images?.[scene.file];
-      if (entry?.ok && entry.img && entry.img.naturalWidth > 0) {
+      const prevScene = phase.scenes[prevIdx] || scene;
+
+      const prevEntry = images?.[prevScene.file];
+      const curEntry = images?.[scene.file];
+
+      if (isTransitioning && prevEntry?.ok && prevEntry.img && prevEntry.img.naturalWidth > 0) {
         hasLoadedScene = true;
-        this._drawPanorama(ctx, entry.img, w, groundY, sceneManager.scrollX * 0.28, 0.96);
+        const outOffset = -tProg * 90;
+        this._drawPanorama(ctx, prevEntry.img, w, groundY, sceneManager.scrollX * 0.28 + outOffset, 1 - tProg);
+      }
+
+      if (curEntry?.ok && curEntry.img && curEntry.img.naturalWidth > 0) {
+        hasLoadedScene = true;
+        const inOffset = isTransitioning ? (1 - tProg) * 90 : 0;
+        const alpha = isTransitioning ? Math.min(1, 0.25 + tProg * 0.75) : 0.96;
+        this._drawPanorama(ctx, curEntry.img, w, groundY, sceneManager.scrollX * 0.28 + inOffset, alpha);
+      }
+
+      if (isTransitioning) {
+        const dip = Math.sin(tProg * Math.PI);
+        ctx.save();
+        ctx.fillStyle = `rgba(18, 12, 24, ${(dip * 0.28).toFixed(3)})`;
+        ctx.fillRect(-20, -20, w + 40, groundY + 20);
+        ctx.restore();
       }
     }
 
@@ -110,7 +134,7 @@ export class Renderer {
     const offset = -((scrollX % drawW) + drawW) % drawW;
 
     ctx.save();
-    ctx.globalAlpha = alpha;
+    ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
     for (let x = offset - drawW; x < w + drawW; x += drawW) {
       ctx.drawImage(img, x, groundY - drawH, drawW, drawH);
     }
@@ -128,21 +152,42 @@ export class Renderer {
   }
 
   _drawPursuer(ctx, pursuer, images) {
-    const frameKey = `./src/assets/characters/pursuer-frame-0${((pursuer.frameIndex || 0) % 3) + 1}.png`;
+    const frameIdx = ((pursuer.frameIndex || 0) % 3);
+    const frameKey = `./src/assets/characters/pursuer-frame-0${frameIdx + 1}.png`;
     const frameEntry = images?.[frameKey];
     const targetH = 126;
+    const bob = Math.sin((pursuer.animTime || 0) * 0.45) * 4;
 
     if (frameEntry?.ok && frameEntry.img && frameEntry.img.naturalWidth > 0) {
       const img = frameEntry.img;
       const scale = targetH / img.naturalHeight;
       const drawW = img.naturalWidth * scale;
-      const bob = Math.sin((pursuer.animTime || 0) * 2) * 3;
       ctx.drawImage(img, pursuer.x, pursuer.y - targetH + bob, drawW, targetH);
       return;
     }
 
+    const sheetEntry = images?.['./src/assets/characters/pursuer-phase-01-sheet.png'];
+    if (sheetEntry?.ok && sheetEntry.img && sheetEntry.img.naturalWidth > 0) {
+      const sheet = sheetEntry.img;
+      const fw = sheet.naturalWidth / 3;
+      const fh = sheet.naturalHeight;
+      const scale = targetH / fh;
+      const drawW = fw * scale;
+      ctx.drawImage(sheet, frameIdx * fw, 0, fw, fh, pursuer.x, pursuer.y - targetH + bob, drawW, targetH);
+      return;
+    }
+
+    const legSwing = Math.sin((pursuer.animTime || 0) * 1.4) * 12;
     ctx.fillStyle = '#e11d48';
-    ctx.fillRect(pursuer.x, pursuer.y - 110, 48, 110);
+    ctx.fillRect(pursuer.x, pursuer.y - 110 + bob, 48, 92);
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(pursuer.x + 14, pursuer.y - 18 + bob);
+    ctx.lineTo(pursuer.x + 14 + legSwing, pursuer.y);
+    ctx.moveTo(pursuer.x + 34, pursuer.y - 18 + bob);
+    ctx.lineTo(pursuer.x + 34 - legSwing, pursuer.y);
+    ctx.stroke();
   }
 
   _drawPlayer(ctx, player) {

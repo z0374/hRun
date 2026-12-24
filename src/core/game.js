@@ -43,6 +43,7 @@ export class Game {
     this.obsTimer = 1.2;
     this.colTimer = 0.9;
     this.forceRotate = false;
+    this.autoRotate = true;
     this.dialogueTimer = 0;
 
     this.hud = new HudUI({
@@ -101,7 +102,7 @@ export class Game {
     document.getElementById('btn-pc-menu')?.addEventListener('click', () => this.showMenu());
 
     const handleResize = () => {
-      applyOrientation(this.shellEl, this.forceRotate);
+      applyOrientation(this.shellEl, this.forceRotate || this.autoRotate);
       requestAnimationFrame(() => {
         this.renderer.resize();
         this.render();
@@ -123,7 +124,7 @@ export class Game {
 
   toggleRotate() {
     this.forceRotate = !this.forceRotate;
-    applyOrientation(this.shellEl, this.forceRotate);
+    applyOrientation(this.shellEl, this.forceRotate || this.autoRotate);
     requestAnimationFrame(() => {
       this.renderer.resize();
       this.render();
@@ -340,8 +341,9 @@ export class Game {
     const rect = this.shellEl?.getBoundingClientRect();
     const vw = rect?.width || this.renderer.width;
     const vh = rect?.height || this.renderer.height;
-    const pursuerTopY = this.pursuer.y - 148 + this.camera.offset.y;
-    const pursuerCenterX = this.pursuer.x + 34 + this.camera.offset.x;
+    const camOffset = this.camera?.offset || this.camera?.getOffset?.() || { x: 0, y: 0 };
+    const pursuerTopY = (this.pursuer?.y ?? 0) - 148 + (camOffset.y ?? 0);
+    const pursuerCenterX = (this.pursuer?.x ?? 0) + 34 + (camOffset.x ?? 0);
     this.hud.positionDialogueAbovePursuer(pursuerCenterX, pursuerTopY, vw, vh);
   }
 
@@ -384,7 +386,7 @@ export class Game {
   }
 
   syncUI() {
-    applyOrientation(this.shellEl, this.forceRotate);
+    applyOrientation(this.shellEl, this.forceRotate || this.autoRotate);
     this.renderer.resize();
 
     const isPlaying = this.state.screen === SCREENS.PLAYING || this.state.screen === SCREENS.PAUSED;
@@ -404,8 +406,9 @@ export class Game {
     const rect = this.shellEl?.getBoundingClientRect();
     const vw = rect?.width || this.renderer.width;
     const vh = rect?.height || this.renderer.height;
-    const pursuerTopY = this.pursuer.y - 148 + this.camera.offset.y;
-    const pursuerCenterX = this.pursuer.x + 34 + this.camera.offset.x;
+    const camOffset = this.camera?.offset || this.camera?.getOffset?.() || { x: 0, y: 0 };
+    const pursuerTopY = (this.pursuer?.y ?? 0) - 148 + (camOffset.y ?? 0);
+    const pursuerCenterX = (this.pursuer?.x ?? 0) + 34 + (camOffset.x ?? 0);
     this.hud.positionDialogueAbovePursuer(pursuerCenterX, pursuerTopY, vw, vh);
   }
 }

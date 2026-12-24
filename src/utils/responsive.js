@@ -4,16 +4,24 @@ export function isPortraitViewport() {
 
 export function applyOrientation(shellEl, forceRotate) {
   if (!shellEl) return;
-  shellEl.classList.remove('force-rotate');
-  shellEl.dataset.orientation = isPortraitViewport() ? 'portrait' : 'landscape';
+  const shouldRotate = Boolean(forceRotate) || isPortraitViewport();
+  shellEl.classList.toggle('force-rotate', shouldRotate);
+  shellEl.dataset.orientation = shouldRotate ? 'landscape-rotated' : 'landscape';
 }
 
 export async function tryLandscapeLockAndFullscreen(targetEl) {
+  try {
+    if (document.fullscreenElement == null && targetEl?.requestFullscreen) {
+      await targetEl.requestFullscreen();
+    }
+  } catch {
+    // Opcional em navegadores restritos
+  }
   try {
     if (screen.orientation && typeof screen.orientation.lock === 'function') {
       await screen.orientation.lock('landscape');
     }
   } catch {
-    // Bloqueio nativo indisponível no navegador
+    // Fallback CSS permanece ativo
   }
 }
