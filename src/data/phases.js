@@ -7,16 +7,14 @@ const ARCHETYPES = [
   { location: 'Estação Central', setting: 'Plataforma 9', pursuer: 'Fernanda', trope: 'Mala trocada', palette: ['#1e1b4b', '#ec4899', '#34d399'] },
 ];
 
+export const PHASE_01_BG_FILE = './src/assets/scenery/phase-01/1000246286.png';
+
 export const PHASE_01_SCENES = [
-  { id: '01-commercial-street', name: 'Rua comercial', file: './src/assets/scenery/phase-01/01-commercial-street.webp', segment: 'INÍCIO' },
-  { id: '02-commercial-street-alt', name: 'Variação da rua comercial', file: './src/assets/scenery/phase-01/02-commercial-street-alt.webp', segment: 'INÍCIO' },
-  { id: '03-residential-street', name: 'Bairro residencial', file: './src/assets/scenery/phase-01/03-residential-street.webp', segment: 'INÍCIO' },
-  { id: '04-residential-gates', name: 'Condomínios e portões', file: './src/assets/scenery/phase-01/04-residential-gates.webp', segment: 'MEIO' },
-  { id: '05-open-market', name: 'Feira popular', file: './src/assets/scenery/phase-01/05-open-market.webp', segment: 'MEIO' },
-  { id: '06-bus-terminal', name: 'Terminal rodoviário', file: './src/assets/scenery/phase-01/06-bus-terminal.webp', segment: 'MEIO' },
-  { id: '07-urban-station', name: 'Estação urbana', file: './src/assets/scenery/phase-01/07-urban-station.webp', segment: 'FIM' },
-  { id: '08-commercial-building', name: 'Edifício comercial', file: './src/assets/scenery/phase-01/08-commercial-building.webp', segment: 'FIM' },
-  { id: '09-town-square', name: 'Praça da Matriz', file: './src/assets/scenery/phase-01/09-town-square.webp', segment: 'FIM' },
+  { id: '01-condominio-inicio', name: 'Condomínio (Início)', file: './src/assets/scenery/phase-01/1000246812.png', segment: 'INÍCIO' },
+  { id: '02-corredor-comercial-1', name: 'Corredor comercial (1/3)', file: './src/assets/scenery/phase-01/1000246768.png', segment: 'MEIO' },
+  { id: '03-corredor-comercial-2', name: 'Corredor comercial (2/3)', file: './src/assets/scenery/phase-01/1000246768.png', segment: 'MEIO' },
+  { id: '04-corredor-comercial-3', name: 'Corredor comercial (3/3)', file: './src/assets/scenery/phase-01/1000246768.png', segment: 'MEIO' },
+  { id: '05-coffee-and-kisses-fim', name: 'Bar Coffee and Kisses (Fim)', file: './src/assets/scenery/phase-01/1000246779.png', segment: 'FIM' },
 ];
 
 export const PHASES = Array.from({ length: 30 }, (_, idx) => {
@@ -28,10 +26,10 @@ export const PHASES = Array.from({ length: 30 }, (_, idx) => {
       name: 'O Flagra da Praça da Matriz',
       location: 'Santa Madalena do Cerrado',
       protagonist: 'Rafael',
-      pursuer: 'Camila (Camarim)',
-      story: 'Engano no camarim de uma artista adulta vira perseguição pela cidade.',
-      intro: 'Você entrou no camarim errado e agora precisa atravessar Santa Madalena do Cerrado.',
-      hook: 'Você escapou pelo portão, mas o celular toca com uma foto da cobertura...',
+      pursuer: 'Irmã da menina',
+      story: 'Fuga do condomínio até o bar Coffee and Kisses, com a irmã da menina no encalço.',
+      intro: 'Você saiu do condomínio e precisa atravessar o corredor comercial até o Coffee and Kisses.',
+      hook: 'Você chegou ao bar Coffee and Kisses — a próxima fase começa aqui!',
       palette: ['#2a1038', '#e11d48', '#f59e0b'],
       baseSpeed: 310,
       bonus: 500,

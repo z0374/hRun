@@ -5,7 +5,7 @@ export class Pursuer {
   constructor() {
     this.x = 76;
     this.y = 0;
-    this.distanceFactor = 0.35; // 0 = encostando, 1 = longe
+    this.distanceFactor = 0.35;
     this.animTime = 0;
     this.frameIndex = 0;
     this.sheetImg = null;
@@ -21,6 +21,7 @@ export class Pursuer {
     this.distanceFactor = 0.45;
     this.y = groundY;
     this.animTime = 0;
+    this.frameIndex = 0;
   }
 
   pushCloser(amount = 0.24) {
@@ -32,12 +33,15 @@ export class Pursuer {
   }
 
   update(dt, groundY, segment) {
-    this.animTime += dt * 9.5;
-    const seq = PHASE_01_PURSUER.pingPongOrder;
+    const safeDt = Math.max(dt, 1 / 60);
+    this.animTime += safeDt * 10;
+    const seq = Array.isArray(PHASE_01_PURSUER?.pingPongOrder) && PHASE_01_PURSUER.pingPongOrder.length
+      ? PHASE_01_PURSUER.pingPongOrder
+      : [0, 1, 2, 1];
     this.frameIndex = seq[Math.floor(this.animTime) % seq.length];
 
     const targetDist = segment === 'FIM' ? Math.min(this.distanceFactor, 0.28) : this.distanceFactor;
-    this.distanceFactor = clamp(lerp(this.distanceFactor, targetDist + dt * 0.015, dt * 1.4), 0, 1);
+    this.distanceFactor = clamp(lerp(this.distanceFactor, targetDist + safeDt * 0.015, safeDt * 1.4), 0, 1);
 
     const minX = 36;
     const maxX = 155;

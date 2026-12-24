@@ -1,4 +1,10 @@
 import { getGroundY } from './physics.js';
+import { PHASE_01_BG_FILE } from '../data/phases.js';
+
+const SHEET_KEYS = [
+  './src/assets/scenery/phase-01/phase-01-sheet.png',
+  './src/assets/scenery/phase-01/8316003203353179790_2.png',
+];
 
 export class Renderer {
   constructor(canvas) {
@@ -22,6 +28,16 @@ export class Renderer {
     this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
   }
 
+  _resolveSheet(images) {
+    for (const k of SHEET_KEYS) {
+      const entry = images?.[k];
+      if (entry?.ok && entry.img && entry.img.naturalWidth > 0) {
+        return entry.img;
+      }
+    }
+    return null;
+  }
+
   render(state, phase, sceneManager, player, pursuer, obstacles, collectibles, images, cameraOffset) {
     const ctx = this.ctx;
     const w = this.width;
@@ -33,16 +49,23 @@ export class Renderer {
     ctx.clearRect(0, 0, w, h);
     ctx.translate(cameraOffset.x || 0, cameraOffset.y || 0);
 
-    // 1. Céu base
-    const [c1, c2, c3] = phase.palette || ['#2a1038', '#e11d48', '#f59e0b'];
-    const sky = ctx.createLinearGradient(0, 0, 0, groundY);
+    // 1. Fundo base + background panorâmico da Fase 1 (céu + pista)
+    const [c1, c2] = phase.palette || ['#2a1038', '#e11d48', '#f59e0b'];
+    const sky = ctx.createLinearGradient(0, 0, 0, h);
     sky.addColorStop(0, c1);
     sky.addColorStop(1, c2);
     ctx.fillStyle = sky;
-    ctx.fillRect(-20, -20, w + 40, groundY + 20);
+    ctx.fillRect(-20, -20, w + 40, h + 40);
 
-    // 2. Cenários da Fase 1 com crossfade + parallax de transição
-    let hasLoadedScene = false;
+    let hasBg = false;
+    const bgEntry = images?.[PHASE_01_BG_FILE];
+    if (phase.isPhaseOne && bgEntry?.ok && bgEntry.img && bgEntry.img.naturalWidth > 0) {
+      hasBg = true;
+      this._drawPanorama(ctx, bgEntry.img, w, h, sceneManager.scrollX * 0.16, 1);
+    }
+
+    // 2. Faixas panorâmicas da Fase 1: Condomínio -> Corredor comercial (3x) -> Coffee and Kisses
+    let hasLoadedScene = hasBg;
     const tProg = sceneManager.transitionProgress ?? 1;
     const isTransitioning = tProg < 1 && sceneManager.prevSceneIndex !== sceneManager.sceneIndex;
 
@@ -55,24 +78,38 @@ export class Renderer {
       const prevEntry = images?.[prevScene.file];
       const curEntry = images?.[scene.file];
 
+      const stripH = Math.max(115, Math.min(220, groundY * 0.36));
+      const stripBottomY = groundY + 14;
+
       if (isTransitioning && prevEntry?.ok && prevEntry.img && prevEntry.img.naturalWidth > 0) {
         hasLoadedScene = true;
         const outOffset = -tProg * 90;
-        this._drawPanorama(ctx, prevEntry.img, w, groundY, sceneManager.scrollX * 0.28 + outOffset, 1 - tProg);
+        this._drawStripBand(ctx, prevEntry.img, w, stripBottomY, stripH, sceneManager.scrollX * 0.34 + outOffset, 1 - tProg);
       }
 
       if (curEntry?.ok && curEntry.img && curEntry.img.naturalWidth > 0) {
         hasLoadedScene = true;
         const inOffset = isTransitioning ? (1 - tProg) * 90 : 0;
-        const alpha = isTransitioning ? Math.min(1, 0.25 + tProg * 0.75) : 0.96;
-        this._drawPanorama(ctx, curEntry.img, w, groundY, sceneManager.scrollX * 0.28 + inOffset, alpha);
+        const alpha = isTransitioning ? Math.min(1, 0.25 + tProg * 0.75) : 1;
+        this._drawStripBand(ctx, curEntry.img, w, stripBottomY, stripH, sceneManager.scrollX * 0.34 + inOffset, alpha);
+      }
+
+      const sheetImg = this._resolveSheet(images);
+      if (!curEntry?.ok && sheetImg) {
+        hasLoadedScene = true;
+        if (isTransitioning) {
+          this._drawSheetCell(ctx, sheetImg, prevIdx, w, h, sceneManager.scrollX * 0.28, 1 - tProg, -tProg * 90);
+        }
+        const inOffset = isTransitioning ? (1 - tProg) * 90 : 0;
+        const alpha = isTransitioning ? Math.min(1, 0.25 + tProg * 0.75) : 1;
+        this._drawSheetCell(ctx, sheetImg, idx, w, h, sceneManager.scrollX * 0.28, alpha, inOffset);
       }
 
       if (isTransitioning) {
         const dip = Math.sin(tProg * Math.PI);
         ctx.save();
-        ctx.fillStyle = `rgba(18, 12, 24, ${(dip * 0.28).toFixed(3)})`;
-        ctx.fillRect(-20, -20, w + 40, groundY + 20);
+        ctx.fillStyle = `rgba(18, 12, 24, ${(dip * 0.22).toFixed(3)})`;
+        ctx.fillRect(-20, -20, w + 40, h + 40);
         ctx.restore();
       }
     }
@@ -82,20 +119,7 @@ export class Renderer {
       this._drawBuildings(ctx, w, groundY, sceneManager.scrollX * 0.45, 70, 'rgba(30, 41, 59, 0.6)');
     }
 
-    // 3. Chão e calçada
-    ctx.fillStyle = '#181424';
-    ctx.fillRect(-20, groundY, w + 40, h - groundY + 20);
-    ctx.fillStyle = c3;
-    ctx.fillRect(-20, groundY, w + 40, 5);
-
-    ctx.fillStyle = 'rgba(255,255,255,0.22)';
-    const tileW = 80;
-    const tileOff = -((sceneManager.scrollX % tileW) + tileW) % tileW;
-    for (let x = tileOff; x < w + tileW; x += tileW) {
-      ctx.fillRect(x, groundY + 18, 44, 6);
-    }
-
-    // 4. Coletáveis
+    // 3. Coletáveis
     for (const item of collectibles || []) {
       if (item.collected) continue;
       ctx.save();
@@ -109,9 +133,17 @@ export class Renderer {
       ctx.restore();
     }
 
-    // 5. Obstáculos
+    // 4. Obstáculos
     for (const obs of obstacles || []) {
+      const edgeFade = obs.x > w - 70 ? Math.max(0.15, (w - obs.x) / 70) : 1;
       ctx.save();
+      ctx.globalAlpha = edgeFade;
+
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+      ctx.beginPath();
+      ctx.ellipse(obs.x + obs.w / 2, groundY + 2, obs.w * 0.52, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+
       ctx.fillStyle = obs.color || '#e11d48';
       ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
       ctx.lineWidth = 2.5;
@@ -120,15 +152,56 @@ export class Renderer {
       ctx.restore();
     }
 
-    // 6. Perseguidora e jogador
-    this._drawPursuer(ctx, pursuer, images);
-    this._drawPlayer(ctx, player);
+    // 5. Perseguidora e jogador
+    this._drawPursuer(ctx, pursuer, images, groundY);
+    this._drawPlayer(ctx, player, groundY);
 
     ctx.restore();
   }
 
-  _drawPanorama(ctx, img, w, groundY, scrollX, alpha) {
-    const scale = Math.max(w / img.naturalWidth, groundY / img.naturalHeight);
+  _drawStripBand(ctx, img, w, bottomY, targetH, scrollX, alpha) {
+    const scale = targetH / img.naturalHeight;
+    const drawW = Math.max(1, img.naturalWidth * scale);
+    const drawH = targetH;
+    const offset = -((scrollX % drawW) + drawW) % drawW;
+
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+    for (let x = offset - drawW; x < w + drawW; x += drawW) {
+      ctx.drawImage(img, x, bottomY - drawH, drawW, drawH);
+    }
+    ctx.restore();
+  }
+
+  _drawSheetCell(ctx, sheetImg, cellIdx, w, viewH, scrollX, alpha, offsetShift = 0) {
+    const cols = 3;
+    const rows = 3;
+    const idx = ((cellIdx % 9) + 9) % 9;
+    const col = idx % cols;
+    const row = Math.floor(idx / cols);
+    const pad = 4;
+    const cw = sheetImg.naturalWidth / cols;
+    const ch = sheetImg.naturalHeight / rows;
+    const sx = col * cw + pad;
+    const sy = row * ch + pad;
+    const sw = cw - pad * 2;
+    const sh = ch - pad * 2;
+
+    const scale = Math.max(w / sw, viewH / sh);
+    const drawW = sw * scale;
+    const drawH = sh * scale;
+    const offset = -(((scrollX + offsetShift) % drawW) + drawW) % drawW;
+
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+    for (let x = offset - drawW; x < w + drawW; x += drawW) {
+      ctx.drawImage(sheetImg, sx, sy, sw, sh, x, viewH - drawH, drawW, drawH);
+    }
+    ctx.restore();
+  }
+
+  _drawPanorama(ctx, img, w, viewH, scrollX, alpha) {
+    const scale = Math.max(w / img.naturalWidth, viewH / img.naturalHeight);
     const drawW = img.naturalWidth * scale;
     const drawH = img.naturalHeight * scale;
     const offset = -((scrollX % drawW) + drawW) % drawW;
@@ -136,7 +209,7 @@ export class Renderer {
     ctx.save();
     ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
     for (let x = offset - drawW; x < w + drawW; x += drawW) {
-      ctx.drawImage(img, x, groundY - drawH, drawW, drawH);
+      ctx.drawImage(img, x, viewH - drawH, drawW, drawH);
     }
     ctx.restore();
   }
@@ -151,12 +224,19 @@ export class Renderer {
     }
   }
 
-  _drawPursuer(ctx, pursuer, images) {
+  _drawPursuer(ctx, pursuer, images, groundY) {
     const frameIdx = ((pursuer.frameIndex || 0) % 3);
     const frameKey = `./src/assets/characters/pursuer-frame-0${frameIdx + 1}.png`;
     const frameEntry = images?.[frameKey];
     const targetH = 126;
     const bob = Math.sin((pursuer.animTime || 0) * 0.45) * 4;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+    ctx.beginPath();
+    ctx.ellipse(pursuer.x + 28, groundY + 2, 34, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
 
     if (frameEntry?.ok && frameEntry.img && frameEntry.img.naturalWidth > 0) {
       const img = frameEntry.img;
@@ -190,7 +270,14 @@ export class Renderer {
     ctx.stroke();
   }
 
-  _drawPlayer(ctx, player) {
+  _drawPlayer(ctx, player, groundY) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+    ctx.beginPath();
+    ctx.ellipse(player.x + player.baseW / 2, groundY + 2, 26, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
     if (player.invulnTimer > 0 && Math.floor(player.invulnTimer * 16) % 2 === 0) {
       ctx.globalAlpha = 0.45;
     }

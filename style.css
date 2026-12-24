@@ -549,3 +549,54 @@ button {
   max-width: min(640px, 92vw) !important;
   white-space: normal !important;
 }
+
+
+/* Menu inicial centralizado na vertical e compacto no mobile */
+.overlay-screen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  overflow: auto;
+}
+
+.menu-card,
+.modal-card {
+  width: min(640px, 94vw);
+  max-height: 78dvh;
+  margin: auto;
+  overflow-y: auto;
+}
+
+@media (max-width: 768px), (orientation: portrait) {
+  .menu-card,
+  .menu-card--hero {
+    width: min(460px, 92vw);
+    max-height: 72dvh;
+    border-radius: 14px;
+  }
+
+  .menu-hero-banner {
+    padding: 16px 18px 12px;
+  }
+
+  .game-title {
+    font-size: clamp(22px, 6vw, 30px);
+  }
+
+  .game-subtitle {
+    margin-bottom: 10px;
+    font-size: 13px;
+  }
+
+  .menu-card--hero .menu-actions {
+    padding-top: 12px;
+    gap: 8px;
+  }
+
+  .menu-card--hero .menu-footer {
+    padding-bottom: 12px;
+    margin-top: 10px;
+    font-size: 12px;
+  }
+}
